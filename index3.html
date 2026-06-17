@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>To-Do List App</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background-color: #f4f4f4;
+        display: flex;
+        justify-content: center;
+        margin-top: 50px;
+    }
+
+    .container {
+        width: 400px;
+        background: white;
+        padding: 20px;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,0,0,0.2);
+    }
+
+    h1 {
+        text-align: center;
+    }
+
+    .input-section {
+        display: flex;
+        gap: 10px;
+    }
+
+    #taskInput {
+        flex: 1;
+        padding: 10px;
+    }
+
+    #addBtn {
+        padding: 10px 15px;
+        cursor: pointer;
+    }
+
+    .filters {
+        margin-top: 15px;
+        text-align: center;
+    }
+
+    .filter-btn {
+        padding: 8px 12px;
+        margin: 5px;
+        cursor: pointer;
+    }
+
+    .filter-btn.active {
+        background-color: black;
+        color: white;
+    }
+
+    #taskList {
+        list-style: none;
+        padding: 0;
+        margin-top: 20px;
+    }
+
+    .task-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .task-item.completed span {
+        text-decoration: line-through;
+        color: gray;
+    }
+
+    .task-buttons button {
+        margin-left: 5px;
+        cursor: pointer;
+    }
+</style>
+</head>
+
+<body>
+
+<div class="container">
+    <h1>To-Do List</h1>
+
+    <div class="input-section">
+        <input type="text" id="taskInput" placeholder="Enter a task">
+        <button id="addBtn">Add</button>
+    </div>
+
+    <div class="filters">
+        <button class="filter-btn active" data-filter="all">All</button>
+        <button class="filter-btn" data-filter="active">Active</button>
+        <button class="filter-btn" data-filter="completed">Completed</button>
+    </div>
+
+    <ul id="taskList"></ul>
+</div>
+
+<script>
+const taskInput = document.getElementById("taskInput");
+const addBtn = document.getElementById("addBtn");
+const taskList = document.getElementById("taskList");
+const filterButtons = document.querySelectorAll(".filter-btn");
+
+let tasks = JSON.parse(localStorage.getItem("tasks")) || [];
+let currentFilter = "all";
+
+renderTasks();
+
+addBtn.addEventListener("click", addTask);
+
+taskInput.addEventListener("keypress", function(e) {
+    if (e.key === "Enter") {
+        addTask();
+    }
+});
+
+function addTask() {
+    const text = taskInput.value.trim();
+
+    if (text === "") {
+        alert("Please enter a task.");
+        return;
+    }
+
+    tasks.push({
+        id: Date.now(),
+        text: text,
+        completed: false
+    });
+
+    saveTasks();
+    renderTasks();
+    taskInput.value = "";
+}
+
+function saveTasks() {
+    localStorage.setItem("tasks", JSON.stringify(tasks));
+}
+
+function renderTasks() {
+    taskList.innerHTML = "";
+
+    const filteredTasks = tasks.filter(task => {
+        if (currentFilter === "active") {
+            return !task.completed;
+        }
+
+        if (currentFilter === "completed") {
+            return task.completed;
+        }
+
+        return true;
+    });
+
+    filteredTasks.forEach(task => {
+        const li = document.createElement("li");
+
+        li.className = task.completed
+            ? "task-item completed"
+            : "task-item";
+
+        li.dataset.id = task.id;
+
+        li.innerHTML = `
+            <span>${task.text}</span>
+
+            <div class="task-buttons">
+                <button class="complete-btn">
+                    ${task.completed ? "Undo" : "Complete"}
+                </button>
+
+                <button class="edit-btn">Edit</button>
+
+                <button class="delete-btn">Delete</button>
+            </div>
+        `;
+
+        taskList.appendChild(li);
+    });
+}
+
+taskList.addEventListener("click", function(e) {
+    const li = e.target.closest(".task-item");
+
+    if (!li) return;
+
+    const id = Number(li.dataset.id);
+
+    if (e.target.classList.contains("complete-btn")) {
+        tasks = tasks.map(task =>
+            task.id === id
+            ? { ...task, completed: !task.completed }
+            : task
+        );
+    }
+
+    if (e.target.classList.contains("edit-btn")) {
+        const task = tasks.find(task => task.id === id);
+
+        const newText = prompt("Edit Task:", task.text);
+
+        if (newText !== null && newText.trim() !== "") {
+            task.text = newText.trim();
+        }
+    }
+
+    if (e.target.classList.contains("delete-btn")) {
+        tasks = tasks.filter(task => task.id !== id);
+    }
+
+    saveTasks();
+    renderTasks();
+});
+
+filterButtons.forEach(button => {
+    button.addEventListener("click", function() {
+
+        filterButtons.forEach(btn =>
+            btn.classList.remove("active")
+        );
+
+        button.classList.add("active");
+
+        currentFilter = button.dataset.filter;
+
+        renderTasks();
+    });
+});
+</script>
+
+</body>
+</html>
